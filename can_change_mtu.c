@@ -10,3 +10,9 @@ int can_change_mtu(struct net_device *dev, int new_mtu)
         dev->mtu = new_mtu;
         return 0;
 }
+
+MODULE_AUTHOR("Maximilian Schneider <mws@schneidersoft.net>");
+MODULE_DESCRIPTION(
+    "Socket CAN device driver for Geschwister Schneider Technologie-, "
+    "Entwicklungs- und Vertriebs UG. USB2.0 to CAN interfaces.");
+MODULE_LICENSE("GPL v2");

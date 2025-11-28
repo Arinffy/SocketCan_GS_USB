@@ -7,13 +7,19 @@ When a general CAN device is mounted, it typically includes both ACM (Abstract C
 
 ## Use
 ```bash
-# mkdir build folder
-
 # build
+make clean
+rm -f *.o *.ko *.mod.*
 make
 # load
 modprobe can_dev can
 insmod gs_usb.ko
+```
+## Ckeck
+```bash
+# 反汇编查看当前代码
+objdump -d gs_usb.o | grep -A 20 "<gs_usb_init>"
+strings gs_usb.ko | grep "GS_USB"
 ```
 
 ## Cite
