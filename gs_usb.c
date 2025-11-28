@@ -19,6 +19,7 @@
 #include <linux/signal.h>
 #include <linux/module.h>
 #include <linux/netdevice.h>
+#include <linux/can/length.h>
 #include <linux/usb.h>
 
 #include <linux/can.h>
@@ -26,14 +27,15 @@
 #include <linux/can/error.h>
 
 /* Device specific constants */
-#define USB_GSUSB_1_VENDOR_ID      0x1d50
-#define USB_GSUSB_1_PRODUCT_ID     0x606f
+#define USB_GSUSB_1_VENDOR_ID 0x1d50
+#define USB_GSUSB_1_PRODUCT_ID 0x606f
 
-#define GSUSB_ENDPOINT_IN          1
-#define GSUSB_ENDPOINT_OUT         2
+#define GSUSB_ENDPOINT_IN 1
+#define GSUSB_ENDPOINT_OUT 2
 
 /* Device specific constants */
-enum gs_usb_breq {
+enum gs_usb_breq
+{
 	GS_USB_BREQ_HOST_FORMAT = 0,
 	GS_USB_BREQ_BITTIMING,
 	GS_USB_BREQ_MODE,
@@ -42,14 +44,16 @@ enum gs_usb_breq {
 	GS_USB_BREQ_DEVICE_CONFIG
 };
 
-enum gs_can_mode {
+enum gs_can_mode
+{
 	/* reset a channel. turns it off */
 	GS_CAN_MODE_RESET = 0,
 	/* starts a channel */
 	GS_CAN_MODE_START
 };
 
-enum gs_can_state {
+enum gs_can_state
+{
 	GS_CAN_STATE_ERROR_ACTIVE = 0,
 	GS_CAN_STATE_ERROR_WARNING,
 	GS_CAN_STATE_ERROR_PASSIVE,
@@ -59,7 +63,8 @@ enum gs_can_state {
 };
 
 /* data types passed between host and device */
-struct gs_host_config {
+struct gs_host_config
+{
 	u32 byte_order;
 } __packed;
 /* All data exchanged between host and device is exchanged in host byte order,
@@ -67,7 +72,8 @@ struct gs_host_config {
  * to indicate the desired byte order.
  */
 
-struct gs_device_config {
+struct gs_device_config
+{
 	u8 reserved1;
 	u8 reserved2;
 	u8 reserved3;
@@ -76,24 +82,27 @@ struct gs_device_config {
 	u32 hw_version;
 } __packed;
 
-#define GS_CAN_MODE_NORMAL               0
-#define GS_CAN_MODE_LISTEN_ONLY          (1<<0)
-#define GS_CAN_MODE_LOOP_BACK            (1<<1)
-#define GS_CAN_MODE_TRIPLE_SAMPLE        (1<<2)
-#define GS_CAN_MODE_ONE_SHOT             (1<<3)
+#define GS_CAN_MODE_NORMAL 0
+#define GS_CAN_MODE_LISTEN_ONLY (1 << 0)
+#define GS_CAN_MODE_LOOP_BACK (1 << 1)
+#define GS_CAN_MODE_TRIPLE_SAMPLE (1 << 2)
+#define GS_CAN_MODE_ONE_SHOT (1 << 3)
 
-struct gs_device_mode {
+struct gs_device_mode
+{
 	u32 mode;
 	u32 flags;
 } __packed;
 
-struct gs_device_state {
+struct gs_device_state
+{
 	u32 state;
 	u32 rxerr;
 	u32 txerr;
 } __packed;
 
-struct gs_device_bittiming {
+struct gs_device_bittiming
+{
 	u32 prop_seg;
 	u32 phase_seg1;
 	u32 phase_seg2;
@@ -101,12 +110,13 @@ struct gs_device_bittiming {
 	u32 brp;
 } __packed;
 
-#define GS_CAN_FEATURE_LISTEN_ONLY      (1<<0)
-#define GS_CAN_FEATURE_LOOP_BACK        (1<<1)
-#define GS_CAN_FEATURE_TRIPLE_SAMPLE    (1<<2)
-#define GS_CAN_FEATURE_ONE_SHOT         (1<<3)
+#define GS_CAN_FEATURE_LISTEN_ONLY (1 << 0)
+#define GS_CAN_FEATURE_LOOP_BACK (1 << 1)
+#define GS_CAN_FEATURE_TRIPLE_SAMPLE (1 << 2)
+#define GS_CAN_FEATURE_ONE_SHOT (1 << 3)
 
-struct gs_device_bt_const {
+struct gs_device_bt_const
+{
 	u32 feature;
 	u32 fclk_can;
 	u32 tseg1_min;
@@ -121,7 +131,8 @@ struct gs_device_bt_const {
 
 #define GS_CAN_FLAG_OVERFLOW 1
 
-struct gs_host_frame {
+struct gs_host_frame
+{
 	u32 echo_id;
 	u32 can_id;
 
@@ -145,12 +156,14 @@ struct gs_host_frame {
  */
 #define GS_MAX_INTF 2
 
-struct gs_tx_context {
+struct gs_tx_context
+{
 	struct gs_can *dev;
 	unsigned int echo_id;
 };
 
-struct gs_can {
+struct gs_can
+{
 	struct can_priv can; /* must be the first member */
 
 	struct gs_usb *parent;
@@ -160,7 +173,7 @@ struct gs_can {
 	struct usb_interface *iface;
 
 	struct can_bittiming_const bt_const;
-	unsigned int channel;	/* channel number */
+	unsigned int channel; /* channel number */
 
 	/* This lock prevents a race condition between xmit and receive. */
 	spinlock_t tx_ctx_lock;
@@ -171,7 +184,8 @@ struct gs_can {
 };
 
 /* usb interface struct */
-struct gs_usb {
+struct gs_usb
+{
 	struct gs_can *canch[GS_MAX_INTF];
 	struct usb_anchor rx_submitted;
 	atomic_t active_channels;
@@ -188,8 +202,10 @@ static struct gs_tx_context *gs_alloc_tx_context(struct gs_can *dev)
 
 	spin_lock_irqsave(&dev->tx_ctx_lock, flags);
 
-	for (; i < GS_MAX_TX_URBS; i++) {
-		if (dev->tx_context[i].echo_id == GS_MAX_TX_URBS) {
+	for (; i < GS_MAX_TX_URBS; i++)
+	{
+		if (dev->tx_context[i].echo_id == GS_MAX_TX_URBS)
+		{
 			dev->tx_context[i].echo_id = i;
 			spin_unlock_irqrestore(&dev->tx_ctx_lock, flags);
 			return &dev->tx_context[i];
@@ -213,9 +229,11 @@ static struct gs_tx_context *gs_get_tx_context(struct gs_can *dev, unsigned int 
 {
 	unsigned long flags;
 
-	if (id < GS_MAX_TX_URBS) {
+	if (id < GS_MAX_TX_URBS)
+	{
 		spin_lock_irqsave(&dev->tx_ctx_lock, flags);
-		if (dev->tx_context[id].echo_id == id) {
+		if (dev->tx_context[id].echo_id == id)
+		{
 			spin_unlock_irqrestore(&dev->tx_ctx_lock, flags);
 			return &dev->tx_context[id];
 		}
@@ -237,14 +255,14 @@ static int gs_cmd_reset(struct gs_usb *gsusb, struct gs_can *gsdev)
 	dm->mode = GS_CAN_MODE_RESET;
 
 	rc = usb_control_msg(interface_to_usbdev(intf),
-			     usb_sndctrlpipe(interface_to_usbdev(intf), 0),
-			     GS_USB_BREQ_MODE,
-			     USB_DIR_OUT|USB_TYPE_VENDOR|USB_RECIP_INTERFACE,
-			     gsdev->channel,
-			     0,
-			     dm,
-			     sizeof(*dm),
-			     1000);
+						 usb_sndctrlpipe(interface_to_usbdev(intf), 0),
+						 GS_USB_BREQ_MODE,
+						 USB_DIR_OUT | USB_TYPE_VENDOR | USB_RECIP_INTERFACE,
+						 gsdev->channel,
+						 0,
+						 dm,
+						 sizeof(*dm),
+						 1000);
 
 	return rc;
 }
@@ -253,22 +271,32 @@ static void gs_update_state(struct gs_can *dev, struct can_frame *cf)
 {
 	struct can_device_stats *can_stats = &dev->can.can_stats;
 
-	if (cf->can_id & CAN_ERR_RESTARTED) {
+	if (cf->can_id & CAN_ERR_RESTARTED)
+	{
 		dev->can.state = CAN_STATE_ERROR_ACTIVE;
 		can_stats->restarts++;
-	} else if (cf->can_id & CAN_ERR_BUSOFF) {
+	}
+	else if (cf->can_id & CAN_ERR_BUSOFF)
+	{
 		dev->can.state = CAN_STATE_BUS_OFF;
 		can_stats->bus_off++;
-	} else if (cf->can_id & CAN_ERR_CRTL) {
+	}
+	else if (cf->can_id & CAN_ERR_CRTL)
+	{
 		if ((cf->data[1] & CAN_ERR_CRTL_TX_WARNING) ||
-		    (cf->data[1] & CAN_ERR_CRTL_RX_WARNING)) {
+			(cf->data[1] & CAN_ERR_CRTL_RX_WARNING))
+		{
 			dev->can.state = CAN_STATE_ERROR_WARNING;
 			can_stats->error_warning++;
-		} else if ((cf->data[1] & CAN_ERR_CRTL_TX_PASSIVE) ||
-			   (cf->data[1] & CAN_ERR_CRTL_RX_PASSIVE)) {
+		}
+		else if ((cf->data[1] & CAN_ERR_CRTL_TX_PASSIVE) ||
+				 (cf->data[1] & CAN_ERR_CRTL_RX_PASSIVE))
+		{
 			dev->can.state = CAN_STATE_ERROR_PASSIVE;
 			can_stats->error_passive++;
-		} else {
+		}
+		else
+		{
 			dev->can.state = CAN_STATE_ERROR_ACTIVE;
 		}
 	}
@@ -288,7 +316,8 @@ static void gs_usb_receive_bulk_callback(struct urb *urb)
 
 	BUG_ON(!usbcan);
 
-	switch (urb->status) {
+	switch (urb->status)
+	{
 	case 0: /* success */
 		break;
 	case -ENOENT:
@@ -311,14 +340,15 @@ static void gs_usb_receive_bulk_callback(struct urb *urb)
 	if (!netif_device_present(netdev))
 		return;
 
-	if (hf->echo_id == -1) { /* normal rx */
+	if (hf->echo_id == -1)
+	{ /* normal rx */
 		skb = alloc_can_skb(dev->netdev, &cf);
 		if (!skb)
 			return;
 
 		cf->can_id = hf->can_id;
 
-		cf->can_dlc = get_can_dlc(hf->can_dlc);
+		cf->len = can_fd_dlc2len(hf->can_dlc);
 		memcpy(cf->data, hf->data, 8);
 
 		/* ERROR frames tell us information about the controller */
@@ -329,11 +359,14 @@ static void gs_usb_receive_bulk_callback(struct urb *urb)
 		netdev->stats.rx_bytes += hf->can_dlc;
 
 		netif_rx(skb);
-	} else { /* echo_id == hf->echo_id */
-		if (hf->echo_id >= GS_MAX_TX_URBS) {
+	}
+	else
+	{ /* echo_id == hf->echo_id */
+		if (hf->echo_id >= GS_MAX_TX_URBS)
+		{
 			netdev_err(netdev,
-				   "Unexpected out of range echo id %d\n",
-				   hf->echo_id);
+					   "Unexpected out of range echo id %d\n",
+					   hf->echo_id);
 			goto resubmit_urb;
 		}
 
@@ -343,21 +376,23 @@ static void gs_usb_receive_bulk_callback(struct urb *urb)
 		txc = gs_get_tx_context(dev, hf->echo_id);
 
 		/* bad devices send bad echo_ids. */
-		if (!txc) {
+		if (!txc)
+		{
 			netdev_err(netdev,
-				   "Unexpected unused echo id %d\n",
-				   hf->echo_id);
+					   "Unexpected unused echo id %d\n",
+					   hf->echo_id);
 			goto resubmit_urb;
 		}
 
-		can_get_echo_skb(netdev, hf->echo_id);
+		(void)can_get_echo_skb(netdev, hf->echo_id, NULL);
 
 		gs_free_tx_context(txc);
 
 		netif_wake_queue(netdev);
 	}
 
-	if (hf->flags & GS_CAN_FLAG_OVERFLOW) {
+	if (hf->flags & GS_CAN_FLAG_OVERFLOW)
+	{
 		skb = alloc_can_err_skb(netdev, &cf);
 		if (!skb)
 			goto resubmit_urb;
@@ -370,21 +405,22 @@ static void gs_usb_receive_bulk_callback(struct urb *urb)
 		netif_rx(skb);
 	}
 
- resubmit_urb:
+resubmit_urb:
 	usb_fill_bulk_urb(urb,
-			  usbcan->udev,
-			  usb_rcvbulkpipe(usbcan->udev, GSUSB_ENDPOINT_IN),
-			  hf,
-			  sizeof(struct gs_host_frame),
-			  gs_usb_receive_bulk_callback,
-			  usbcan
-			  );
+					  usbcan->udev,
+					  usb_rcvbulkpipe(usbcan->udev, GSUSB_ENDPOINT_IN),
+					  hf,
+					  sizeof(struct gs_host_frame),
+					  gs_usb_receive_bulk_callback,
+					  usbcan);
 
 	rc = usb_submit_urb(urb, GFP_ATOMIC);
 
 	/* USB failure take down all interfaces */
-	if (rc == -ENODEV) {
-		for (rc = 0; rc < GS_MAX_INTF; rc++) {
+	if (rc == -ENODEV)
+	{
+		for (rc = 0; rc < GS_MAX_INTF; rc++)
+		{
 			if (usbcan->canch[rc])
 				netif_device_detach(usbcan->canch[rc]->netdev);
 		}
@@ -411,20 +447,20 @@ static int gs_usb_set_bittiming(struct net_device *netdev)
 
 	/* request bit timings */
 	rc = usb_control_msg(interface_to_usbdev(intf),
-			     usb_sndctrlpipe(interface_to_usbdev(intf), 0),
-			     GS_USB_BREQ_BITTIMING,
-			     USB_DIR_OUT|USB_TYPE_VENDOR|USB_RECIP_INTERFACE,
-			     dev->channel,
-			     0,
-			     dbt,
-			     sizeof(*dbt),
-			     1000);
+						 usb_sndctrlpipe(interface_to_usbdev(intf), 0),
+						 GS_USB_BREQ_BITTIMING,
+						 USB_DIR_OUT | USB_TYPE_VENDOR | USB_RECIP_INTERFACE,
+						 dev->channel,
+						 0,
+						 dbt,
+						 sizeof(*dbt),
+						 1000);
 
 	kfree(dbt);
 
 	if (rc < 0)
 		dev_err(netdev->dev.parent, "Couldn't set bittimings (err=%d)",
-			rc);
+				rc);
 
 	return rc;
 }
@@ -439,9 +475,9 @@ static void gs_usb_xmit_callback(struct urb *urb)
 		netdev_info(netdev, "usb xmit fail %d\n", txc->echo_id);
 
 	usb_free_coherent(urb->dev,
-			  urb->transfer_buffer_length,
-			  urb->transfer_buffer,
-			  urb->transfer_dma);
+					  urb->transfer_buffer_length,
+					  urb->transfer_buffer,
+					  urb->transfer_dma);
 
 	atomic_dec(&dev->active_tx_urbs);
 
@@ -473,21 +509,24 @@ static netdev_tx_t gs_can_start_xmit(struct sk_buff *skb, struct net_device *net
 
 	/* create a URB, and a buffer for it */
 	urb = usb_alloc_urb(0, GFP_ATOMIC);
-	if (!urb) {
+	if (!urb)
+	{
 		netdev_err(netdev, "No memory left for URB\n");
 		goto nomem_urb;
 	}
 
 	hf = usb_alloc_coherent(dev->udev, sizeof(*hf), GFP_ATOMIC,
-				&urb->transfer_dma);
-	if (!hf) {
+							&urb->transfer_dma);
+	if (!hf)
+	{
 		netdev_err(netdev, "No memory left for USB buffer\n");
 		goto nomem_hf;
 	}
 
 	idx = txc->echo_id;
 
-	if (idx >= GS_MAX_TX_URBS) {
+	if (idx >= GS_MAX_TX_URBS)
+	{
 		netdev_err(netdev, "Invalid tx context %d\n", idx);
 		goto badidx;
 	}
@@ -502,40 +541,45 @@ static netdev_tx_t gs_can_start_xmit(struct sk_buff *skb, struct net_device *net
 	memcpy(hf->data, cf->data, cf->can_dlc);
 
 	usb_fill_bulk_urb(urb, dev->udev,
-			  usb_sndbulkpipe(dev->udev, GSUSB_ENDPOINT_OUT),
-			  hf,
-			  sizeof(*hf),
-			  gs_usb_xmit_callback,
-			  txc);
+					  usb_sndbulkpipe(dev->udev, GSUSB_ENDPOINT_OUT),
+					  hf,
+					  sizeof(*hf),
+					  gs_usb_xmit_callback,
+					  txc);
 
 	urb->transfer_flags |= URB_NO_TRANSFER_DMA_MAP;
 	usb_anchor_urb(urb, &dev->tx_submitted);
 
-	can_put_echo_skb(skb, netdev, idx);
+	can_put_echo_skb(skb, netdev, idx, 0);
 
 	atomic_inc(&dev->active_tx_urbs);
 
 	rc = usb_submit_urb(urb, GFP_ATOMIC);
-	if (unlikely(rc)) {			/* usb send failed */
+	if (unlikely(rc))
+	{ /* usb send failed */
 		atomic_dec(&dev->active_tx_urbs);
 
-		can_free_echo_skb(netdev, idx);
+		can_free_echo_skb(netdev, idx, 0);
 		gs_free_tx_context(txc);
 
 		usb_unanchor_urb(urb);
 		usb_free_coherent(dev->udev,
-				  sizeof(*hf),
-				  hf,
-				  urb->transfer_dma);
+						  sizeof(*hf),
+						  hf,
+						  urb->transfer_dma);
 
-
-		if (rc == -ENODEV) {
+		if (rc == -ENODEV)
+		{
 			netif_device_detach(netdev);
-		} else {
+		}
+		else
+		{
 			netdev_err(netdev, "usb_submit failed (err=%d)\n", rc);
 			stats->tx_dropped++;
 		}
-	} else {
+	}
+	else
+	{
 		/* Slow down tx path */
 		if (atomic_read(&dev->active_tx_urbs) >= GS_MAX_TX_URBS)
 			netif_stop_queue(netdev);
@@ -546,15 +590,15 @@ static netdev_tx_t gs_can_start_xmit(struct sk_buff *skb, struct net_device *net
 
 	return NETDEV_TX_OK;
 
- badidx:
+badidx:
 	usb_free_coherent(dev->udev,
-			  sizeof(*hf),
-			  hf,
-			  urb->transfer_dma);
- nomem_hf:
+					  sizeof(*hf),
+					  hf,
+					  urb->transfer_dma);
+nomem_hf:
 	usb_free_urb(urb);
 
- nomem_urb:
+nomem_urb:
 	gs_free_tx_context(txc);
 	dev_kfree_skb(skb);
 	stats->tx_dropped++;
@@ -573,52 +617,57 @@ static int gs_can_open(struct net_device *netdev)
 	if (rc)
 		return rc;
 
-	if (atomic_add_return(1, &parent->active_channels) == 1) {
-		for (i = 0; i < GS_MAX_RX_URBS; i++) {
+	if (atomic_add_return(1, &parent->active_channels) == 1)
+	{
+		for (i = 0; i < GS_MAX_RX_URBS; i++)
+		{
 			struct urb *urb;
 			u8 *buf;
 
 			/* alloc rx urb */
 			urb = usb_alloc_urb(0, GFP_KERNEL);
-			if (!urb) {
+			if (!urb)
+			{
 				netdev_err(netdev,
-					   "No memory left for URB\n");
+						   "No memory left for URB\n");
 				return -ENOMEM;
 			}
 
 			/* alloc rx buffer */
 			buf = usb_alloc_coherent(dev->udev,
-						 sizeof(struct gs_host_frame),
-						 GFP_KERNEL,
-						 &urb->transfer_dma);
-			if (!buf) {
+									 sizeof(struct gs_host_frame),
+									 GFP_KERNEL,
+									 &urb->transfer_dma);
+			if (!buf)
+			{
 				netdev_err(netdev,
-					   "No memory left for USB buffer\n");
+						   "No memory left for USB buffer\n");
 				usb_free_urb(urb);
 				return -ENOMEM;
 			}
 
 			/* fill, anchor, and submit rx urb */
 			usb_fill_bulk_urb(urb,
-					  dev->udev,
-					  usb_rcvbulkpipe(dev->udev,
-							  GSUSB_ENDPOINT_IN),
-					  buf,
-					  sizeof(struct gs_host_frame),
-					  gs_usb_receive_bulk_callback,
-					  parent);
+							  dev->udev,
+							  usb_rcvbulkpipe(dev->udev,
+											  GSUSB_ENDPOINT_IN),
+							  buf,
+							  sizeof(struct gs_host_frame),
+							  gs_usb_receive_bulk_callback,
+							  parent);
 			urb->transfer_flags |= URB_NO_TRANSFER_DMA_MAP;
 
 			usb_anchor_urb(urb, &parent->rx_submitted);
 
 			rc = usb_submit_urb(urb, GFP_KERNEL);
-			if (rc) {
+			if (rc)
+			{
 				if (rc == -ENODEV)
 					netif_device_detach(dev->netdev);
 
 				netdev_err(netdev,
-					   "usb_submit failed (err=%d)\n",
-					   rc);
+						   "usb_submit failed (err=%d)\n",
+						   rc);
 
 				usb_unanchor_urb(urb);
 				break;
@@ -656,16 +705,17 @@ static int gs_can_open(struct net_device *netdev)
 	/* finally start device */
 	dm->mode = GS_CAN_MODE_START;
 	rc = usb_control_msg(interface_to_usbdev(dev->iface),
-			     usb_sndctrlpipe(interface_to_usbdev(dev->iface), 0),
-			     GS_USB_BREQ_MODE,
-			     USB_DIR_OUT|USB_TYPE_VENDOR|USB_RECIP_INTERFACE,
-			     dev->channel,
-			     0,
-			     dm,
-			     sizeof(*dm),
-			     1000);
+						 usb_sndctrlpipe(interface_to_usbdev(dev->iface), 0),
+						 GS_USB_BREQ_MODE,
+						 USB_DIR_OUT | USB_TYPE_VENDOR | USB_RECIP_INTERFACE,
+						 dev->channel,
+						 0,
+						 dm,
+						 sizeof(*dm),
+						 1000);
 
-	if (rc < 0) {
+	if (rc < 0)
+	{
 		netdev_err(netdev, "Couldn't start device (err=%d)\n", rc);
 		kfree(dm);
 		return rc;
@@ -703,7 +753,8 @@ static int gs_can_close(struct net_device *netdev)
 		netdev_warn(netdev, "Couldn't shutdown device (err=%d)", rc);
 
 	/* reset tx contexts */
-	for (rc = 0; rc < GS_MAX_TX_URBS; rc++) {
+	for (rc = 0; rc < GS_MAX_TX_URBS; rc++)
+	{
 		dev->tx_context[rc].dev = dev;
 		dev->tx_context[rc].echo_id = GS_MAX_TX_URBS;
 	}
@@ -734,26 +785,28 @@ static struct gs_can *gs_make_candev(unsigned int channel, struct usb_interface 
 
 	/* fetch bit timing constants */
 	rc = usb_control_msg(interface_to_usbdev(intf),
-			     usb_rcvctrlpipe(interface_to_usbdev(intf), 0),
-			     GS_USB_BREQ_BT_CONST,
-			     USB_DIR_IN|USB_TYPE_VENDOR|USB_RECIP_INTERFACE,
-			     channel,
-			     0,
-			     bt_const,
-			     sizeof(*bt_const),
-			     1000);
+						 usb_rcvctrlpipe(interface_to_usbdev(intf), 0),
+						 GS_USB_BREQ_BT_CONST,
+						 USB_DIR_IN | USB_TYPE_VENDOR | USB_RECIP_INTERFACE,
+						 channel,
+						 0,
+						 bt_const,
+						 sizeof(*bt_const),
+						 1000);
 
-	if (rc < 0) {
+	if (rc < 0)
+	{
 		dev_err(&intf->dev,
-			"Couldn't get bit timing const for channel (err=%d)\n",
-			rc);
+				"Couldn't get bit timing const for channel (err=%d)\n",
+				rc);
 		kfree(bt_const);
 		return ERR_PTR(rc);
 	}
 
 	/* create netdev */
 	netdev = alloc_candev(sizeof(struct gs_can), GS_MAX_TX_URBS);
-	if (!netdev) {
+	if (!netdev)
+	{
 		dev_err(&intf->dev, "Couldn't allocate candev\n");
 		kfree(bt_const);
 		return ERR_PTR(-ENOMEM);
@@ -784,7 +837,8 @@ static struct gs_can *gs_make_candev(unsigned int channel, struct usb_interface 
 	init_usb_anchor(&dev->tx_submitted);
 	atomic_set(&dev->active_tx_urbs, 0);
 	spin_lock_init(&dev->tx_ctx_lock);
-	for (rc = 0; rc < GS_MAX_TX_URBS; rc++) {
+	for (rc = 0; rc < GS_MAX_TX_URBS; rc++)
+	{
 		dev->tx_context[rc].dev = dev;
 		dev->tx_context[rc].echo_id = GS_MAX_TX_URBS;
 	}
@@ -814,7 +868,8 @@ static struct gs_can *gs_make_candev(unsigned int channel, struct usb_interface 
 	SET_NETDEV_DEV(netdev, &intf->dev);
 
 	rc = register_candev(dev->netdev);
-	if (rc) {
+	if (rc)
+	{
 		free_candev(dev->netdev);
 		dev_err(&intf->dev, "Couldn't register candev (err=%d)\n", rc);
 		return ERR_PTR(rc);
@@ -846,20 +901,21 @@ static int gs_usb_probe(struct usb_interface *intf, const struct usb_device_id *
 
 	/* send host config */
 	rc = usb_control_msg(interface_to_usbdev(intf),
-			     usb_sndctrlpipe(interface_to_usbdev(intf), 0),
-			     GS_USB_BREQ_HOST_FORMAT,
-			     USB_DIR_OUT|USB_TYPE_VENDOR|USB_RECIP_INTERFACE,
-			     1,
-			     intf->altsetting[0].desc.bInterfaceNumber,
-			     hconf,
-			     sizeof(*hconf),
-			     1000);
+						 usb_sndctrlpipe(interface_to_usbdev(intf), 0),
+						 GS_USB_BREQ_HOST_FORMAT,
+						 USB_DIR_OUT | USB_TYPE_VENDOR | USB_RECIP_INTERFACE,
+						 1,
+						 intf->altsetting[0].desc.bInterfaceNumber,
+						 hconf,
+						 sizeof(*hconf),
+						 1000);
 
 	kfree(hconf);
 
-	if (rc < 0) {
+	if (rc < 0)
+	{
 		dev_err(&intf->dev, "Couldn't send data format (err=%d)\n",
-			rc);
+				rc);
 		return rc;
 	}
 
@@ -869,33 +925,35 @@ static int gs_usb_probe(struct usb_interface *intf, const struct usb_device_id *
 
 	/* read device config */
 	rc = usb_control_msg(interface_to_usbdev(intf),
-			     usb_rcvctrlpipe(interface_to_usbdev(intf), 0),
-			     GS_USB_BREQ_DEVICE_CONFIG,
-			     USB_DIR_IN|USB_TYPE_VENDOR|USB_RECIP_INTERFACE,
-			     1,
-			     intf->altsetting[0].desc.bInterfaceNumber,
-			     dconf,
-			     sizeof(*dconf),
-			     1000);
-	if (rc < 0) {
+						 usb_rcvctrlpipe(interface_to_usbdev(intf), 0),
+						 GS_USB_BREQ_DEVICE_CONFIG,
+						 USB_DIR_IN | USB_TYPE_VENDOR | USB_RECIP_INTERFACE,
+						 1,
+						 intf->altsetting[0].desc.bInterfaceNumber,
+						 dconf,
+						 sizeof(*dconf),
+						 1000);
+	if (rc < 0)
+	{
 		dev_err(&intf->dev, "Couldn't get device config: (err=%d)\n",
-			rc);
+				rc);
 
 		kfree(dconf);
 
 		return rc;
 	}
 
-	icount = dconf->icount+1;
+	icount = dconf->icount + 1;
 
 	kfree(dconf);
 
 	dev_info(&intf->dev, "Configuring for %d interfaces\n", icount);
 
-	if (icount > GS_MAX_INTF) {
+	if (icount > GS_MAX_INTF)
+	{
 		dev_err(&intf->dev,
-			"Driver cannot handle more than %d CAN interfaces\n",
-			GS_MAX_INTF);
+				"Driver cannot handle more than %d CAN interfaces\n",
+				GS_MAX_INTF);
 		return -EINVAL;
 	}
 
@@ -909,9 +967,11 @@ static int gs_usb_probe(struct usb_interface *intf, const struct usb_device_id *
 	usb_set_intfdata(intf, dev);
 	dev->udev = interface_to_usbdev(intf);
 
-	for (i = 0; i < icount; i++) {
+	for (i = 0; i < icount; i++)
+	{
 		dev->canch[i] = gs_make_candev(i, intf);
-		if (IS_ERR_OR_NULL(dev->canch[i])) {
+		if (IS_ERR_OR_NULL(dev->canch[i]))
+		{
 			/* save error code to return later */
 			rc = PTR_ERR(dev->canch[i]);
 
@@ -936,7 +996,8 @@ static void gs_usb_disconnect(struct usb_interface *intf)
 	struct gs_usb *dev = usb_get_intfdata(intf);
 	usb_set_intfdata(intf, NULL);
 
-	if (!dev) {
+	if (!dev)
+	{
 		dev_err(&intf->dev, "Disconnect (nodata)\n");
 		return;
 	}
@@ -957,16 +1018,39 @@ static const struct usb_device_id gs_usb_table[] = {
 MODULE_DEVICE_TABLE(usb, gs_usb_table);
 
 static struct usb_driver gs_usb_driver = {
-	.name       = "gs_usb",
-	.probe      = gs_usb_probe,
+	.name = "gs_usb",
+	.probe = gs_usb_probe,
 	.disconnect = gs_usb_disconnect,
-	.id_table   = gs_usb_table,
+	.id_table = gs_usb_table,
 };
 
-module_usb_driver(gs_usb_driver);
+// module_usb_driver(gs_usb_driver);
+
+static int __init gs_usb_init(void)
+{
+	int ret;
+	printk(KERN_INFO "GS_USB: Initializing driver\n");
+	ret = usb_register(&gs_usb_driver);
+	if (ret)
+	{
+		printk(KERN_ERR "GS_USB: Failed to register USB driver, error %d\n", ret);
+		return ret;
+	}
+	printk(KERN_INFO "GS_USB: USB driver registered successfully\n");
+	return 0;
+}
+
+static void __exit gs_usb_exit(void)
+{
+	printk(KERN_INFO "GS_USB: Unregistering driver\n");
+	usb_deregister(&gs_usb_driver);
+}
+
+module_init(gs_usb_init);
+module_exit(gs_usb_exit);
 
 MODULE_AUTHOR("Maximilian Schneider <mws@schneidersoft.net>");
 MODULE_DESCRIPTION(
-"Socket CAN device driver for Geschwister Schneider Technologie-, "
-"Entwicklungs- und Vertriebs UG. USB2.0 to CAN interfaces.");
+	"Socket CAN device driver for Geschwister Schneider Technologie-, "
+	"Entwicklungs- und Vertriebs UG. USB2.0 to CAN interfaces.");
 MODULE_LICENSE("GPL v2");
